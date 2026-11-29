@@ -27,11 +27,12 @@ let wasLive = false;
 // What the stream says is on. Jim's studio sends "Live - Now On Air" while he
 // is broadcasting and "REPEAT SHOW" during repeats, so the sign is right even
 // when he starts late, runs over or does a show that isn't on the list. Until
-// the first check comes back, the show times are used instead.
+// the first check comes back, or if the checks stop working, the show times
+// are used instead.
 const LIVE_TITLE = /^live\s*-\s*now on air/i;
 const REPEAT_TITLE = /\d{6}\s+REP\w*\s+SHOW/i;
 const LIVE_GRACE_MS = 3 * 60 * 1000;
-let streamKnown = false;
+let streamHeardAt = 0;
 let liveSeenAt = 0;
 let repeatOn = false;
 
@@ -72,6 +73,7 @@ function updateLiveShow() {
   const override = liveSwitchMode(liveOverride);
   const slot = override === 'off' ? undefined : shows.find((show) => show.day === now.day
     && now.minutes >= show.start * 60 && now.minutes < show.end * 60);
+  const streamKnown = Date.now() - streamHeardAt < LIVE_GRACE_MS;
   const streamLive = Date.now() - liveSeenAt < LIVE_GRACE_MS;
   const isLive = override === 'on' || (streamKnown ? streamLive : Boolean(slot));
   const isRepeat = !isLive && streamKnown && repeatOn;
@@ -100,10 +102,18 @@ function updateLiveShow() {
   nextShowTexts.forEach((text) => {
     text.textContent = message;
   });
+
+  // Song requests are only open while Jim is live.
+  window.dispatchEvent(new CustomEvent('coast:live'));
+}
+
+export function jimIsLive() {
+  return wasLive;
 }
 
 window.addEventListener('coast:on-air', ({ detail: title }) => {
-  streamKnown = true;
+  if (!title) return;
+  streamHeardAt = Date.now();
   repeatOn = REPEAT_TITLE.test(title);
   if (LIVE_TITLE.test(title)) liveSeenAt = Date.now();
   // A repeat starting means Jim has finished, so there's no need to wait.

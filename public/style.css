@@ -1197,6 +1197,17 @@ img {
   line-height: 1.5;
 }
 
+/* Shown instead of the form when Jim isn't live. */
+.requests-closed {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 1.25rem 1.5rem;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: var(--t-body);
+  line-height: 1.5;
+}
+
 /* A phone number is never broken across two lines. */
 [data-contact="phone"] {
   white-space: nowrap;

@@ -190,7 +190,7 @@ test('the song request form matches what Netlify and the request receiver expect
 test('forms are told apart by their name attribute, because a box called name hides form.name', () => {
   const script = readFileSync(new URL('../public/js/forms.js', import.meta.url), 'utf8');
   assert.doesNotMatch(script, /form\.name/);
-  assert.match(script, /form\.getAttribute\('name'\) === 'song-request'/);
+  assert.match(script, /querySelector\('form\[name="song-request"\]'\)/);
 });
 
 test('the feedback form matches what Netlify expects', () => {
