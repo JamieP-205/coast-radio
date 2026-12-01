@@ -39,6 +39,26 @@ Changes save as a draft while Jim types and show straight away in the preview. L
 
 Give Jim the password in person or by phone, not by email or text.
 
+## Google figures (optional)
+
+Visitors and listeners can show how the website is doing on Google. Until this is set up, that card stays hidden.
+
+1. In [Google Cloud](https://console.cloud.google.com/), make a project and turn on the **Google Search Console API**.
+2. Under **IAM & Admin > Service Accounts**, create a service account with no roles, then **Keys > Add key > Create new key > JSON**. A file downloads.
+3. In [Search Console](https://search.google.com/search-console), open the Coast property, then **Settings > Users and permissions > Add user**. Add the service account's email with **Restricted** permission.
+4. In Netlify's environment variables, add these from the file, both marked as secret, for **Functions** only:
+
+   | Key | Value |
+   |---|---|
+   | `GOOGLE_SERVICE_EMAIL` | `client_email` |
+   | `GOOGLE_SERVICE_KEY` | `private_key`, all of it, without the quotes |
+
+5. Deploy, check the figures appear, then delete the downloaded file.
+
+The key can only read Search Console. Never put the file in this folder: the repository is public.
+
+Netlify's request and error totals aren't shown, because Netlify has no way for a website to read them.
+
 ## Changing the password
 
 Run `npm run hash-password` again, replace `ADMIN_PASSWORD_HASH` in Netlify and redeploy. Replacing `SESSION_SECRET` as well signs out every browser that's signed in.

@@ -2,7 +2,8 @@
 //
 // coast-site holds the draft Jim is working on, the published version that
 // listeners see, and the last few published versions so Undo can go back.
-// coast-photos holds the photos Jim uploads.
+// coast-photos holds the photos Jim uploads. coast-forms holds one empty
+// mark for each form message received, so they can be counted.
 
 import { getStore } from '@netlify/blobs';
 import { purgeCache } from '@netlify/functions';
@@ -16,6 +17,10 @@ export function siteStore() {
 
 export function photoStore() {
   return getStore({ name: 'coast-photos', consistency: 'strong' });
+}
+
+export function formStore() {
+  return getStore({ name: 'coast-forms', consistency: 'strong' });
 }
 
 // Clears listeners' cached copy of the website's content. If it can't (for

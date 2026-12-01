@@ -2,6 +2,8 @@
 // as simple charts. Visits and Listen presses come from the website; listener
 // numbers come from the stream, checked once a minute.
 
+import { api } from '../api.js';
+
 const HISTORY_URL = 'https://coast-history.jamieparr05.workers.dev';
 const STATS_URL = `${HISTORY_URL}/stats`;
 const NOW_URL = 'https://coast-metadata.jamieparr05.workers.dev/';
@@ -12,6 +14,7 @@ const panel = document.querySelector('[data-panel="stats"]');
 const tip = panel.querySelector('.chart-tip');
 let data = null;
 let onAir = {};
+let extra = null;
 let range = 1;
 
 const dateOf = (iso) => new Date(`${iso}T12:00:00Z`);
@@ -222,6 +225,52 @@ function drawOnAir(list) {
   });
   if (counts) facts.push(['Songs played', written(counts.find(([date]) => date === todayIso())?.[1] ?? 0)]);
 
+  drawFacts(list, facts);
+  return facts.length > 0;
+}
+
+// Messages sent through the forms, and how the website is doing on Google.
+// Google counts its days in Pacific time, so Today shows the last 24 hours.
+function drawExtra(from, today) {
+  const formsCard = panel.querySelector('[data-forms-card]');
+  const googleCard = panel.querySelector('[data-google-card]');
+  const google = extra?.google;
+  formsCard.hidden = !extra;
+  googleCard.hidden = !google || google.state === 'off';
+  if (!extra) return;
+
+  const received = new Map(totals(extra.forms, from));
+  drawFacts(panel.querySelector('[data-forms]'), [
+    ['Song requests', written(received.get('song-request') || 0)],
+    ['Feedback', written(received.get('feedback') || 0)],
+  ]);
+  if (googleCard.hidden) return;
+
+  const note = panel.querySelector('[data-google-note]');
+  const period = panel.querySelector('[data-google-period]');
+  const list = panel.querySelector('[data-google]');
+  if (google.state === 'problem') {
+    period.textContent = '';
+    list.replaceChildren();
+    note.textContent = "Google's numbers couldn't be loaded. Try again later.";
+    return;
+  }
+  const rows = today ? google.last24 : google.days.filter(([date]) => date >= from);
+  const clicks = rows.reduce((n, row) => n + row[1], 0);
+  const seen = rows.reduce((n, row) => n + row[2], 0);
+  const position = rows.reduce((n, row) => n + row[2] * row[3], 0) / seen;
+  const checked = google.pages.filter(([, indexed]) => indexed !== null);
+  period.textContent = today ? 'last 24 hours' : 'newest days may be missing';
+  drawFacts(list, [
+    ['Clicks', written(clicks)],
+    ['Times shown', written(seen)],
+    ['Average position', seen ? position.toFixed(1) : '–'],
+    ['Pages on Google', checked.length ? `${checked.filter(([, indexed]) => indexed).length} of ${checked.length}` : '–'],
+  ]);
+  note.textContent = `Checked at ${clock(google.at)}. Google's latest hours can still change.`;
+}
+
+function drawFacts(list, facts) {
   list.replaceChildren();
   facts.forEach(([name, value]) => {
     const term = document.createElement('dt');
@@ -230,7 +279,6 @@ function drawOnAir(list) {
     detail.textContent = value;
     list.append(term, detail);
   });
-  return facts.length > 0;
 }
 
 function render() {
@@ -255,6 +303,8 @@ function render() {
     panel.querySelector(`[data-tile="${key}"]`).textContent = written(n);
     panel.querySelector(`[data-before="${key}"]`).textContent = beforeFigures ? `Yesterday: ${written(beforeFigures[key])}` : '';
   });
+
+  drawExtra(from, today);
 
   // One day makes a chart of one bar, so Today shows what was on air instead.
   const hasFacts = drawOnAir(panel.querySelector('[data-on-air]'));
@@ -314,7 +364,10 @@ export async function fillStats() {
     status.textContent = data ? '' : "The numbers couldn't be loaded. Try again in a minute.";
   }
   render();
+  const more = api('figures').catch(() => null);
   const [now, shows, counts] = await Promise.all([load(NOW_URL), load(`${HISTORY_URL}/shows`), load(`${HISTORY_URL}/day-counts`)]);
   onAir = { now, shows, counts };
+  render();
+  extra = (await more) || extra;
   render();
 }
