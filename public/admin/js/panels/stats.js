@@ -12,7 +12,7 @@ const panel = document.querySelector('[data-panel="stats"]');
 const tip = panel.querySelector('.chart-tip');
 let data = null;
 let onAir = {};
-let range = 30;
+let range = 1;
 
 const dateOf = (iso) => new Date(`${iso}T12:00:00Z`);
 const isoOf = (date) => date.toISOString().slice(0, 10);
