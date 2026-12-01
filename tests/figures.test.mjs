@@ -29,6 +29,9 @@ before(async () => {
     siteID: 'test-site', token: 'test-token', edgeURL: url, uncachedEdgeURL: url,
   })).toString('base64');
   process.env.SESSION_SECRET = SECRET;
+  // Netlify has the real ones when it runs these tests.
+  delete process.env.GOOGLE_SERVICE_EMAIL;
+  delete process.env.GOOGLE_SERVICE_KEY;
 
   globalThis.fetch = async (input, options) => {
     const address = String(input?.url ?? input);
