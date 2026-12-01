@@ -203,6 +203,8 @@
           <button type="button" class="back-button" data-back>Back to the list</button>
           <h1 id="stats-heading" tabindex="-1">Visitors and listeners</h1>
           <div class="stats-ranges" role="group" aria-label="Time period">
+            <button type="button" data-range="1" aria-pressed="false">Today</button>
+            <button type="button" data-range="3" aria-pressed="false">3 days</button>
             <button type="button" data-range="7" aria-pressed="false">7 days</button>
             <button type="button" data-range="30" aria-pressed="true">30 days</button>
             <button type="button" data-range="90" aria-pressed="false">90 days</button>
@@ -212,16 +214,22 @@
           <p class="stats-empty" data-stats-empty hidden>Counting has just started. Check back in a day or two.</p>
           <div data-stats-body hidden>
             <div class="tiles">
-              <p class="tile"><strong data-tile="visits">0</strong> visits</p>
-              <p class="tile"><strong data-tile="listens">0</strong> Listen live presses</p>
-              <p class="tile"><strong data-tile="requests">0</strong> song requests</p>
-              <p class="tile"><strong data-tile="peak">–</strong> most listening at once</p>
+              <p class="tile"><strong data-tile="visits">0</strong> visits <span data-before="visits"></span></p>
+              <p class="tile"><strong data-tile="views">0</strong> pages viewed <span data-before="views"></span></p>
+              <p class="tile"><strong data-tile="listens">0</strong> Listen live presses <span data-before="listens"></span></p>
+              <p class="tile"><strong data-tile="requests">0</strong> song requests <span data-before="requests"></span></p>
+              <p class="tile"><strong data-tile="peak">–</strong> most listening at once <span data-before="peak"></span></p>
+              <p class="tile"><strong data-tile="average">–</strong> listening on average <span data-before="average"></span></p>
             </div>
-            <section class="chart-card">
+            <section class="chart-card" data-today-only hidden>
+              <h2>On air today</h2>
+              <dl class="facts" data-on-air></dl>
+            </section>
+            <section class="chart-card" data-days-only>
               <h2>Visits each day</h2>
               <div data-chart="visits"></div>
             </section>
-            <section class="chart-card">
+            <section class="chart-card" data-days-only>
               <h2>Listeners each day <span class="optional">most at once</span></h2>
               <div data-chart="listeners"></div>
             </section>

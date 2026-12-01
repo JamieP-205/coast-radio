@@ -2,13 +2,16 @@
 // as simple charts. Visits and Listen presses come from the website; listener
 // numbers come from the stream, checked once a minute.
 
-const STATS_URL = 'https://coast-history.jamieparr05.workers.dev/stats';
+const HISTORY_URL = 'https://coast-history.jamieparr05.workers.dev';
+const STATS_URL = `${HISTORY_URL}/stats`;
+const NOW_URL = 'https://coast-metadata.jamieparr05.workers.dev/';
 const SVG = 'http://www.w3.org/2000/svg';
 const DAY_MS = 86400000;
 
 const panel = document.querySelector('[data-panel="stats"]');
 const tip = panel.querySelector('.chart-tip');
 let data = null;
+let onAir = {};
 let range = 30;
 
 const dateOf = (iso) => new Date(`${iso}T12:00:00Z`);
@@ -21,6 +24,11 @@ function todayIso() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
 }
 
+function rowFor(iso, row = []) {
+  const [, visits = 0, views = 0, listens = 0, peak = null, average = null, requests = 0] = row;
+  return { iso, visits, views, listens, peak, average, requests };
+}
+
 // One row per day in the chosen range, including quiet days with no visits.
 function daysInRange() {
   const byDate = new Map(data.days.map((row) => [row[0], row]));
@@ -30,8 +38,7 @@ function daysInRange() {
   const rows = [];
   for (let at = start; at <= end; at = new Date(at.getTime() + DAY_MS)) {
     const iso = isoOf(at);
-    const [, visits = 0, views = 0, listens = 0, peak = null, average = null, requests = 0] = byDate.get(iso) || [];
-    rows.push({ iso, visits, views, listens, peak, average, requests });
+    rows.push(rowFor(iso, byDate.get(iso)));
   }
   return rows;
 }
@@ -89,7 +96,7 @@ function drawChart(holder, rows, value, { kind, describe }) {
 
   const marks = [];
   if (kind === 'bars') {
-    const width = Math.max(2, slot - 2);
+    const width = Math.min(120, Math.max(2, slot - 2));
     rows.forEach((row, i) => {
       const v = values[i];
       const x = left + i * slot + (slot - width) / 2;
@@ -117,9 +124,11 @@ function drawChart(holder, rows, value, { kind, describe }) {
   }
 
   const labelAt = [0, Math.floor((rows.length - 1) / 2), rows.length - 1].filter((v, i, a) => a.indexOf(v) === i);
+  // With room to spare, each date sits under the middle of its day.
+  const roomy = slot > 60;
   labelAt.forEach((i) => {
-    const anchor = i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle';
-    const x = i === 0 ? left : i === rows.length - 1 ? W - 6 : left + i * slot + slot / 2;
+    const anchor = roomy ? 'middle' : i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle';
+    const x = roomy ? left + i * slot + slot / 2 : i === 0 ? left : i === rows.length - 1 ? W - 6 : left + i * slot + slot / 2;
     const text = el('text', { x, y: H - 6, class: 'chart-axis', 'text-anchor': anchor }, svg);
     text.textContent = short(rows[i].iso);
   });
@@ -177,6 +186,53 @@ function totals(entries, from) {
 
 const PAGE_NAMES = { home: 'Home', shows: 'Show times', songs: 'Songs', about: 'About Jim', requests: 'Requests', help: 'Help', privacy: 'Privacy' };
 
+const londonDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(ms);
+const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' });
+
+// What each tile shows for a set of days. The average is the mean of the
+// daily averages, so every day counts the same.
+function figures(rows) {
+  const sum = (key) => rows.reduce((n, row) => n + row[key], 0);
+  const counted = rows.filter((row) => row.peak !== null);
+  const average = counted.reduce((n, row) => n + row.average, 0) / counted.length;
+  return {
+    visits: sum('visits'),
+    views: sum('views'),
+    listens: sum('listens'),
+    requests: sum('requests'),
+    peak: counted.length ? Math.max(...counted.map((row) => row.peak)) : null,
+    average: counted.length ? Math.round(average * 10) / 10 : null,
+  };
+}
+
+const written = (n) => (n === null ? '–' : n.toLocaleString('en-GB'));
+
+// Today's shows, songs and who is listening now. A part that couldn't be
+// loaded is left out rather than shown as nothing.
+function drawOnAir(list) {
+  const facts = [];
+  const { now, shows, counts } = onAir;
+  if (now) {
+    facts.push(['Listening now', now.online ? written(now.listeners ?? null) : 'The station is off air']);
+    if (now.online && now.title) facts.push(['Now playing', now.title]);
+  }
+  shows?.filter(([, start]) => londonDay(start * 1000) === todayIso()).sort((a, b) => a[1] - b[1]).forEach(([kind, start, end]) => {
+    facts.push([kind === 'live' ? 'Live show' : 'Repeat',
+      end ? `${clock(start * 1000)} to ${clock(end * 1000)}` : `On since ${clock(start * 1000)}`]);
+  });
+  if (counts) facts.push(['Songs played', written(counts.find(([date]) => date === todayIso())?.[1] ?? 0)]);
+
+  list.replaceChildren();
+  facts.forEach(([name, value]) => {
+    const term = document.createElement('dt');
+    term.textContent = name;
+    const detail = document.createElement('dd');
+    detail.textContent = value;
+    list.append(term, detail);
+  });
+  return facts.length > 0;
+}
+
 function render() {
   const empty = panel.querySelector('[data-stats-empty]');
   const body = panel.querySelector('[data-stats-body]');
@@ -190,19 +246,30 @@ function render() {
 
   const rows = daysInRange();
   const from = rows[0].iso;
-  const sum = (key) => rows.reduce((n, row) => n + (row[key] || 0), 0);
-  const peaks = rows.map((row) => row.peak).filter((v) => v !== null);
+  const today = range === 1;
+  const before = isoOf(new Date(dateOf(todayIso()).getTime() - DAY_MS));
+  const beforeRow = today && data.days.find(([date]) => date === before);
+  const beforeFigures = beforeRow && figures([rowFor(before, beforeRow)]);
 
-  panel.querySelector('[data-tile="visits"]').textContent = sum('visits').toLocaleString('en-GB');
-  panel.querySelector('[data-tile="listens"]').textContent = sum('listens').toLocaleString('en-GB');
-  panel.querySelector('[data-tile="requests"]').textContent = sum('requests').toLocaleString('en-GB');
-  panel.querySelector('[data-tile="peak"]').textContent = peaks.length ? Math.max(...peaks) : '–';
+  Object.entries(figures(rows)).forEach(([key, n]) => {
+    panel.querySelector(`[data-tile="${key}"]`).textContent = written(n);
+    panel.querySelector(`[data-before="${key}"]`).textContent = beforeFigures ? `Yesterday: ${written(beforeFigures[key])}` : '';
+  });
+
+  // One day makes a chart of one bar, so Today shows what was on air instead.
+  const hasFacts = drawOnAir(panel.querySelector('[data-on-air]'));
+  panel.querySelector('[data-today-only]').hidden = !today || !hasFacts;
+  panel.querySelectorAll('[data-days-only]').forEach((card) => {
+    card.hidden = today;
+  });
   panel.querySelector('[data-stats-since]').textContent = `Counting since ${short(data.days[0][0])}`;
 
-  drawChart(panel.querySelector('[data-chart="visits"]'), rows, (row) => row.visits,
-    { kind: 'bars', describe: (row) => `${plural(row.visits, 'visit')}, ${plural(row.views, 'page')} viewed${row.requests ? `, ${plural(row.requests, 'request')}` : ''}` });
-  drawChart(panel.querySelector('[data-chart="listeners"]'), rows, (row) => row.peak,
-    { kind: 'line', describe: (row) => (row.peak === null ? 'not counted yet' : `${row.peak} at most, ${row.average} on average`) });
+  if (!today) {
+    drawChart(panel.querySelector('[data-chart="visits"]'), rows, (row) => row.visits,
+      { kind: 'bars', describe: (row) => `${plural(row.visits, 'visit')}, ${plural(row.views, 'page')} viewed${row.requests ? `, ${plural(row.requests, 'request')}` : ''}` });
+    drawChart(panel.querySelector('[data-chart="listeners"]'), rows, (row) => row.peak,
+      { kind: 'line', describe: (row) => (row.peak === null ? 'not counted yet' : `${row.peak} at most, ${row.average} on average`) });
+  }
   drawRanking(panel.querySelector('[data-rank="sources"]'), totals(data.sources, from));
   drawRanking(panel.querySelector('[data-rank="pages"]'), totals(data.pages, from).map(([page, n]) => [PAGE_NAMES[page] || page, n]));
 }
@@ -221,8 +288,19 @@ panel.querySelectorAll('[data-range]').forEach((button) => {
     range = Number(button.dataset.range);
     panel.querySelectorAll('[data-range]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
     render();
+    // Today's numbers move, so choosing it fetches them again.
+    if (range === 1) fillStats();
   });
 });
+
+async function load(url) {
+  try {
+    const response = await fetch(url, { cache: 'no-store' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function fillStats() {
   const status = panel.querySelector('[data-stats-status]');
@@ -235,5 +313,8 @@ export async function fillStats() {
   } catch {
     status.textContent = data ? '' : "The numbers couldn't be loaded. Try again in a minute.";
   }
+  render();
+  const [now, shows, counts] = await Promise.all([load(NOW_URL), load(`${HISTORY_URL}/shows`), load(`${HISTORY_URL}/day-counts`)]);
+  onAir = { now, shows, counts };
   render();
 }
