@@ -196,7 +196,7 @@
     </div>
 
     <!-- Shows -->
-    <template data-stored-page="shows"><div class="page" data-page="shows" hidden data-title="Irish country radio show times – Coast Internet Radio" data-description="See when Jim Parr is live on Coast Internet Radio from Newry. Weekly show times in UK time, with country and classic hits around the clock.">
+    <div class="page" data-page="shows" hidden data-title="Irish country radio show times – Coast Internet Radio" data-description="See when Jim Parr is live on Coast Internet Radio from Newry. Weekly show times in UK time, with country and classic hits around the clock.">
       <header class="page-head">
         <div class="wrap">
           <h1 tabindex="-1">Show times</h1>
@@ -222,10 +222,10 @@
           </tbody>
         </table>
       </div>
-    </div></template>
+    </div>
 
     <!-- Songs -->
-    <template data-stored-page="songs"><div class="page" data-page="songs" hidden data-title="Country and Irish songs played on Coast Internet Radio" data-description="Search the Irish country, American country and classic hits played on Coast Internet Radio, from Daniel O'Donnell to ABBA, and see what played today.">
+    <div class="page" data-page="songs" hidden data-title="Country and Irish songs played on Coast Internet Radio" data-description="Search the Irish country, American country and classic hits played on Coast Internet Radio, from Daniel O'Donnell to ABBA, and see what played today.">
       <header class="page-head songs-head">
         <div class="wrap">
           <h1 tabindex="-1">Songs</h1>
@@ -248,10 +248,10 @@
         <ol class="song-list" id="song-list" tabindex="-1"></ol>
         <nav class="song-pages" id="song-pages" aria-label="Song pages" hidden></nav>
       </div>
-    </div></template>
+    </div>
 
     <!-- About Jim -->
-    <template data-stored-page="about"><div class="page" data-page="about" hidden data-title="About Jim – Coast Internet Radio" data-description="Meet Jim Parr, the presenter of Coast Internet Radio in Newry, Northern Ireland, and find out how to support the station.">
+    <div class="page" data-page="about" hidden data-title="About Jim – Coast Internet Radio" data-description="Meet Jim Parr, the presenter of Coast Internet Radio in Newry, Northern Ireland, and find out how to support the station.">
       <header class="page-head">
         <div class="wrap">
           <h1 tabindex="-1">About Jim</h1>
@@ -275,10 +275,10 @@
           </p>
         </section>
       </div>
-    </div></template>
+    </div>
 
     <!-- Requests -->
-    <template data-stored-page="requests"><div class="page" data-page="requests" hidden data-title="Request a song – Coast Internet Radio" data-description="Request a song on Coast Internet Radio. Send Jim Parr the song, the artist and a dedication by form, text or email.">
+    <div class="page" data-page="requests" hidden data-title="Request a song – Coast Internet Radio" data-description="Request a song on Coast Internet Radio. Send Jim Parr the song, the artist and a dedication by form, text or email.">
       <header class="page-head">
         <div class="wrap">
           <h1 tabindex="-1">Request a song</h1>
@@ -287,7 +287,7 @@
       </header>
       <div class="wrap block requests">
         <p class="requests-closed" data-requests-closed hidden><strong>Requests are open while I'm live.</strong> <span data-next-show></span> <a href="/shows">Show times</a></p>
-        <form class="form" action="/" name="song-request" method="POST" data-form data-success="Thanks! Your request is on its way to Jim.">
+        <form class="form" name="song-request" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-form data-success="Thanks! Your request is on its way to Jim.">
           <input type="hidden" name="form-name" value="song-request">
           <p class="bot-field"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
           <div class="field">
@@ -319,10 +319,10 @@
           <p>Or search for <a href="https://www.facebook.com/share/1aN1Jtus5Y/" data-contact="facebook">Jim Parr</a> on Facebook and send me a message.</p>
         </div>
       </div>
-    </div></template>
+    </div>
 
     <!-- Help -->
-    <template data-stored-page="help"><div class="page" data-page="help" hidden data-title="Help – Coast Internet Radio" data-description="How to listen to Coast Internet Radio on a phone, tablet, smart speaker or in the car, with answers to common questions.">
+    <div class="page" data-page="help" hidden data-title="Help – Coast Internet Radio" data-description="How to listen to Coast Internet Radio on a phone, tablet, smart speaker or in the car, with answers to common questions.">
       <header class="page-head">
         <div class="wrap">
           <h1 tabindex="-1">Help</h1>
@@ -378,7 +378,7 @@
         <section aria-labelledby="feedback-heading">
           <h2 id="feedback-heading">Send feedback</h2>
           <p>Tell us anything that would make the website or the station better.</p>
-          <form class="form" action="/" name="feedback" method="POST" data-form data-success="Thanks for your feedback. It has been sent.">
+          <form class="form" name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-form data-success="Thanks for your feedback. It has been sent.">
             <input type="hidden" name="form-name" value="feedback">
             <p class="bot-field"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
             <div class="field">
@@ -407,10 +407,10 @@
           </form>
         </section>
       </div>
-    </div></template>
+    </div>
 
     <!-- Privacy -->
-    <template data-stored-page="privacy"><div class="page" data-page="privacy" hidden data-title="Privacy – Coast Internet Radio" data-description="How Coast Internet Radio handles your information, including saved settings, song requests, feedback, album covers, visit counts and website hosting.">
+    <div class="page" data-page="privacy" hidden data-title="Privacy – Coast Internet Radio" data-description="How Coast Internet Radio handles your information, including saved settings, song requests, feedback, album covers, visit counts and website hosting.">
       <header class="page-head">
         <div class="wrap">
           <h1 tabindex="-1">Privacy</h1>
@@ -422,7 +422,7 @@
         <p>Netlify also adds a small script that measures how quickly pages load. It can send Netlify the page address, your browser, operating system, type of device and screen size.</p>
         <p>To see how the station is doing, the website counts visits, which pages are opened, which kind of site a visit came from (such as Google or Facebook), when Listen live is pressed and how many song requests are sent, but not what they say. Only daily totals are kept, with no cookies and nothing that identifies you.</p>
       </div>
-    </div></template>
+    </div>
   </main>
 
   <footer class="footer">
