@@ -903,9 +903,21 @@ img {
 }
 
 /* Just played: a list on phones, a row of covers on bigger screens. The
-   whole section waits out of sight until the first songs arrive. */
+   whole section waits out of sight until the first songs arrive, holding
+   their place so the page below doesn't jump when they do. Up next waits
+   the same way. */
 
-[data-section="played"]:has(.played:empty) {
+[data-waiting] {
+  visibility: hidden;
+}
+
+.played:empty::before {
+  content: "";
+  display: block;
+  height: calc(5 * 4.5rem + 4 * 1rem);
+}
+
+[data-section="played"]:not([data-waiting]):has(.played:empty) {
   display: none;
 }
 
@@ -955,6 +967,13 @@ img {
     width: 100%;
     height: auto;
     aspect-ratio: 1;
+  }
+
+  /* A cover, then a line each for the song and the artist. */
+  .played:empty::before {
+    height: auto;
+    aspect-ratio: 1;
+    margin-bottom: calc(0.7rem + 2.85em);
   }
 }
 
@@ -2224,6 +2243,10 @@ body:has(.player-bar.is-shown) .footer {
     width: 3.25rem;
     height: 3.25rem;
     box-shadow: none;
+  }
+
+  .played:empty::before {
+    height: calc(5 * 4.45rem + 4px);
   }
 
   .played-song {

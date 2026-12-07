@@ -30,10 +30,19 @@ let renderCount = 0;
 let searchTimer;
 let refreshTimer;
 
-const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true });
-const longDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
-const shortDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
+// The browser's date formats are slow to set up the first time, so they're
+// made when the song list first needs them, not while every page opens.
+let formats;
+
+function format(name, date) {
+  formats ??= {
+    clock: new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }),
+    longDate: new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }),
+    shortDate: new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }),
+    dayKey: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }),
+  };
+  return formats[name].format(date);
+}
 
 function readSaved() {
   try {
@@ -45,21 +54,21 @@ function readSaved() {
 }
 
 const toDate = (key) => new Date(`${key}T12:00:00Z`);
-const today = () => dayKey.format(new Date());
-const yesterday = () => dayKey.format(new Date(Date.now() - 86400000));
-const timeOf = (seconds) => clock.format(new Date(seconds * 1000)).replace(/\s/g, '').replace(':00', '').toLowerCase();
+const today = () => format('dayKey', new Date());
+const yesterday = () => format('dayKey', new Date(Date.now() - 86400000));
+const timeOf = (seconds) => format('clock', new Date(seconds * 1000)).replace(/\s/g, '').replace(':00', '').toLowerCase();
 
 function dayName(key) {
   if (key === today()) return 'Today';
   if (key === yesterday()) return 'Yesterday';
-  return longDate.format(toDate(key)).replace(',', '');
+  return format('longDate', toDate(key)).replace(',', '');
 }
 
 function lastPlayed(seconds) {
-  const key = dayKey.format(new Date(seconds * 1000));
+  const key = format('dayKey', new Date(seconds * 1000));
   if (key === today()) return 'Today';
   if (key === yesterday()) return 'Yesterday';
-  return shortDate.format(toDate(key));
+  return format('shortDate', toDate(key));
 }
 
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '')

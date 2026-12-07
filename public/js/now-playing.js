@@ -105,13 +105,37 @@ function findArtwork(track, size) {
     .then((url) => (url ? url.replace('100x100bb', `${size}x${size}bb`) : FALLBACK_ART));
 }
 
+// Apple's covers come in any size, so each one is offered in a few sizes up
+// to the one asked for, and the browser fetches the one that suits its space
+// on the screen instead of the biggest every time.
+const COVER_STEPS = [100, 200, 300, 600];
+
+function coverChoices(url) {
+  const found = url.match(/(\d+)x\1bb/);
+  if (!found) return '';
+  return COVER_STEPS.filter((size) => size <= Number(found[1]))
+    .map((size) => `${url.replace(found[0], `${size}x${size}bb`)} ${size}w`)
+    .join(', ');
+}
+
+function setCover(image, url) {
+  const choices = coverChoices(url);
+  if (choices) {
+    image.srcset = choices;
+  } else {
+    image.removeAttribute('srcset');
+  }
+  image.src = url;
+}
+
 // Load a cover before showing it, so a change never flashes empty.
-function preload(url) {
+function preload(url, sizes) {
   return new Promise((resolve) => {
     const image = new Image();
     image.onload = resolve;
     image.onerror = resolve;
-    image.src = url;
+    image.sizes = sizes;
+    setCover(image, url);
   });
 }
 
@@ -133,7 +157,7 @@ function changeSmoothly(update) {
 
 async function showNowPlaying(track) {
   const art = await findArtwork(track, 600);
-  await preload(art);
+  await preload(art, nowArt.sizes);
 
   changeSmoothly(() => {
     [nowSong, barSong, fullSong].forEach((element) => {
@@ -143,7 +167,7 @@ async function showNowPlaying(track) {
       element.textContent = track.artist;
     });
     [nowArt, barArt, fullArt].forEach((image) => {
-      image.src = art;
+      setCover(image, art);
     });
     nowLabels.forEach((label) => {
       label.lastChild.textContent = track.live ? ' On air now' : ' Now playing';
@@ -173,8 +197,33 @@ async function showComingUp(track) {
   // The Up next lines stay hidden until there is something to show.
   upNextLines.forEach((line) => {
     line.hidden = false;
+    line.removeAttribute('data-waiting');
   });
 }
+
+// Just played and Up next keep their space, out of sight, until the first
+// check comes back, so nothing below them jumps when they appear. If that
+// check brings nothing, they step aside.
+const playedSection = previouslyPlayed.closest('[data-section]');
+let waitingForFirstCheck = true;
+
+function stopWaiting() {
+  waitingForFirstCheck = false;
+  playedSection.removeAttribute('data-waiting');
+  if (currentNext) return;
+  upNextLines.forEach((line) => {
+    line.hidden = true;
+    line.removeAttribute('data-waiting');
+  });
+}
+
+// The full-screen player shows the cover large, so the big size is only
+// fetched once it has been opened.
+document.querySelectorAll('[data-open-player]').forEach((button) => {
+  button.addEventListener('click', () => {
+    fullArt.sizes = '22rem';
+  });
+});
 
 // Just played. Songs already in the list keep their place in the page, so
 // when a new one arrives they can slide along one spot instead of jumping.
@@ -191,8 +240,9 @@ function playedItem(text) {
   art.alt = '';
   art.width = 300;
   art.height = 300;
+  art.sizes = '(max-width: 43.99rem) 3.25rem, (min-width: 48rem) min(17vw, 13rem), 4.5rem';
   findArtwork(track, 300).then((url) => {
-    art.src = url;
+    setCover(art, url);
   });
 
   const details = document.createElement('span');
@@ -262,6 +312,8 @@ async function updateTracks() {
     }
   } catch {
     // Keep showing the last known tracks if the update fails.
+  } finally {
+    if (waitingForFirstCheck) stopWaiting();
   }
 }
 

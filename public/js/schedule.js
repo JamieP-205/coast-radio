@@ -36,16 +36,22 @@ let streamHeardAt = 0;
 let liveSeenAt = 0;
 let repeatOn = false;
 
+// UK time is GMT, or BST (an hour ahead) from 1am GMT on the last Sunday of
+// March until 1am GMT on the last Sunday of October. It's worked out here
+// rather than with the browser's time zones, which are slow to load and
+// would hold up the page as it opens.
+function lastSundayAt1am(year, month) {
+  const date = new Date(Date.UTC(year, month + 1, 0, 1));
+  date.setUTCDate(date.getUTCDate() - date.getUTCDay());
+  return date.getTime();
+}
+
 function ukNow() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/London',
-    weekday: 'long',
-    hour: 'numeric',
-    minute: 'numeric',
-    hourCycle: 'h23',
-  }).formatToParts(new Date());
-  const value = (type) => parts.find((part) => part.type === type).value;
-  return { day: DAYS.indexOf(value('weekday')), minutes: Number(value('hour')) * 60 + Number(value('minute')) };
+  const time = Date.now();
+  const year = new Date(time).getUTCFullYear();
+  const summer = time >= lastSundayAt1am(year, 2) && time < lastSundayAt1am(year, 9);
+  const uk = new Date(time + (summer ? 3600000 : 0));
+  return { day: uk.getUTCDay(), minutes: uk.getUTCHours() * 60 + uk.getUTCMinutes() };
 }
 
 function nextShowMessage(now, notToday = false) {
