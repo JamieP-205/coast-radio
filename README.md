@@ -23,6 +23,8 @@ flowchart LR
     listener["Listener's browser"] --> site["Website<br/>(Netlify)"]
     site -->|audio| stream["Stream Worker<br/>(Cloudflare)"]
     site -->|now playing| tracks["Track info Worker<br/>(Cloudflare)"]
+    site -->|"songs played, visit counts"| history["History Worker<br/>(Cloudflare)"]
+    site -->|album covers| itunes["iTunes Search API"]
     site -->|"GET /api/content"| functions["Netlify Functions"]
     jim["Jim in /admin/"] -->|"sign in, draft, publish, undo"| functions
     functions <--> blobs[("Netlify Blobs<br/>changes and photos")]
@@ -41,6 +43,31 @@ design/              The source of the link-preview picture
 ```
 
 The reasons behind the colours, type, layout and motion are in [docs/design.md](docs/design.md).
+
+## Decisions and trade-offs
+
+- **No framework or bundler.** The site is one `index.html` plus small JavaScript files served as they are, so there is nothing to upgrade and a page loads only what it uses. `scripts/build-pages.mjs` makes each page's own address from `index.html` at deploy time, and tests check that the pages, the editor and the server agree, which is the job components would otherwise do.
+- **The page works without the functions.** The HTML holds a complete copy of the station's text. `/api/content` lays Jim's published changes on top, so the site still reads correctly if the functions or Blobs are down.
+- **Published content is cached at Netlify's edge.** `/api/content` is cached for up to five minutes and purged by cache tag on every publish, so listeners rarely run a function.
+- **Publish keeps history.** Each publish stores the version it replaced (the last 10), which is what Undo restores.
+- **The audio stream goes through a Worker.** The station's stream is plain HTTP, so a Cloudflare Worker serves it over HTTPS and the player works on the secure site.
+- **Strict Content-Security-Policy.** `public/_headers` allows no inline scripts, styles or handlers, and only the hosts listed. A test checks every page and script against it.
+- **Editor security.** The password is stored only as a scrypt hash, the session is a signed `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api`, changes are refused from other origins, and repeated wrong sign-ins are slowed and paused. Uploaded photos are checked by their file signature and size, not just their type.
+- **Privacy.** Form submissions are counted by form and day only. Visit counts use no cookies and send nothing that identifies the visitor.
+
+## What the tests cover
+
+`npm test` runs 64 tests with Node's built-in test runner. They run in GitHub Actions on every push and pull request, and Netlify's build runs them again before a deploy, so a failing change never goes live.
+
+| File | What it checks |
+|---|---|
+| `tests/auth.test.mjs` | Password hashing, session tokens that can't be extended or re-signed, same-origin checks |
+| `tests/handlers.test.mjs` | Sign-in, lockout after wrong tries, and that publishing needs a session from the same site |
+| `tests/content.test.mjs` | Validation of everything the editor can save: lengths, links, photo sources, show times, layout |
+| `tests/site.test.mjs` | The pages, editor and server agree on every field; forms match Netlify; pages follow the CSP; every local file and allowed host exists |
+| `tests/shared.test.mjs` | Show-time wording, the live switch, and the player's retry back-off when the stream drops |
+| `tests/upload.test.mjs` | Photo uploads are accepted or refused by their real file type |
+| `tests/figures.test.mjs` | The editor's visitor figures need a session and survive a Google outage |
 
 ## Running it locally
 
