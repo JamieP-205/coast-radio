@@ -647,6 +647,12 @@ img {
   font-size: var(--t-small);
 }
 
+.alexa-hint {
+  margin-top: 0.35rem;
+  color: var(--on-brand-soft);
+  font-size: var(--t-small);
+}
+
 .volume {
   display: flex;
   align-items: center;
